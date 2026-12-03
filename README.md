@@ -34,6 +34,13 @@ CupO 基于 `FongMi/TV` 播放内核重新打磨了电视端交互与视觉体�
 ![单壳聚合搜片与折叠导览](docs/assets/04_search_and_rail.png)
 <sub>聚合搜片与导览条 — 遥控器虚拟键盘多源实时聚搜，左侧导览条可随时展开切换。</sub>
 
+## 选型说明：CupO 还是 CupO-X？
+
+| 版本 | 适用设备与场景 | 源生态支持 |
+| --- | --- | --- |
+| **CupO（本仓库）** | 老旧 32 位 / 2GB 小内存 Android TV 与电视盒子 | 完整兼容传统 Android 专属 `.jar`（`.dex`）加密爬虫源及低内存原生 Media3 优化 |
+| **[CupO-X](https://github.com/kbykb/CupO-X)** | macOS、Windows、iPhone / iPad、Android 手机与高配 64 位 Android TV | 4K 网盘目录站（夸克 / UC 多线程加速）、苹果 CMS JSON/XML、豆瓣热播发现、M3U 直播 |
+
 ## 安装说明
 
 前往 [GitHub Releases](https://github.com/kbykb/CupO/releases) 页面下载对应架构的 APK 安装包：
