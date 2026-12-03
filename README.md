@@ -89,6 +89,6 @@ storePassword=your-store-password
 
 ## 致谢与协议
 
-CupO 的播放内核、多引擎爬虫架构与接口兼容能力构建于上游开源项目 [FongMi/TV](https://github.com/FongMi/TV) 之上，谨向上游作者及 Media3 / ExoPlayer、CatVod、QuickJS、Chaquopy 等开源社区贡献者致谢。
+CupO 的播放内核、多引擎爬虫架构与接口兼容能力构建于上游开源项目 [FongMi/TV](https://github.com/FongMi/TV) 之上，谨向上游作者及 Media3 / ExoPlayer、CatVod、QuickJS、Chaquopy 等开源社区贡献者致谢。感谢 [LINUX DO](https://linux.do) 社区的交流与支持。
 
 本项目遵循 [GNU General Public License v3.0](LICENSE.md) 开源协议发布。
