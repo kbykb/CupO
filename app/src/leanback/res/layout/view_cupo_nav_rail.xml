@@ -1,0 +1,432 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Permanent 60dp collapsed dark obsidian strip -->
+    <View
+        android:id="@+id/railCollapsedBg"
+        android:layout_width="60dp"
+        android:layout_height="match_parent"
+        android:background="#EE0A0B0E" />
+
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="60dp"
+        android:background="#14FFFFFF" />
+
+    <!-- Expanded 188dp GPU-faded dark obsidian overlay (zero layout reflow!) -->
+    <View
+        android:id="@+id/railExpandedBg"
+        android:layout_width="212dp"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="@drawable/bg_hero_scrim_horizontal" />
+
+    <LinearLayout
+        android:id="@+id/railContent"
+        android:layout_width="188dp"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingTop="20dp"
+        android:paddingBottom="20dp">
+
+        <!-- Brand Badge Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginBottom="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="12dp">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/railLogo"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/ic_logo" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/railBrand"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:alpha="0"
+                android:letterSpacing="0.05"
+                android:singleLine="true"
+                android:text="@string/app_name"
+                android:textColor="@color/cupo_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Nav: Home -->
+        <LinearLayout
+            android:id="@+id/navHome"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navHome"
+            android:nextFocusUp="@id/navHome"
+            android:nextFocusDown="@id/navBrowse"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <View
+                android:id="@+id/indHome"
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@color/cupo_accent_red"
+                android:visibility="visible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_home"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/labelHome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:singleLine="true"
+                android:text="首页"
+                android:textColor="@color/cupo_nav_item_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Nav: Browse (CinemaBrowseFragment) -->
+        <LinearLayout
+            android:id="@+id/navBrowse"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navBrowse"
+            android:nextFocusUp="@id/navHome"
+            android:nextFocusDown="@id/navSearch"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <View
+                android:id="@+id/indBrowse"
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@color/cupo_accent_red"
+                android:visibility="invisible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_browse"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/labelBrowse"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:singleLine="true"
+                android:text="片库"
+                android:textColor="@color/cupo_nav_item_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Nav: Search -->
+        <LinearLayout
+            android:id="@+id/navSearch"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navSearch"
+            android:nextFocusUp="@id/navBrowse"
+            android:nextFocusDown="@id/navKeep"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <View
+                android:id="@+id/indSearch"
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@color/cupo_accent_red"
+                android:visibility="invisible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_search"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/labelSearch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:singleLine="true"
+                android:text="搜索"
+                android:textColor="@color/cupo_nav_item_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Nav: Keep / Watchlist -->
+        <LinearLayout
+            android:id="@+id/navKeep"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navKeep"
+            android:nextFocusUp="@id/navSearch"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <View
+                android:id="@+id/indKeep"
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@color/cupo_accent_red"
+                android:visibility="invisible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_keep"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/labelKeep"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:singleLine="true"
+                android:text="片单"
+                android:textColor="@color/cupo_nav_item_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Nav: Live (shown only when LiveConfig has URL) -->
+        <LinearLayout
+            android:id="@+id/navLive"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navLive"
+            android:nextFocusUp="@id/navKeep"
+            android:nextFocusDown="@id/navSetting"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <View
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:visibility="invisible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_live"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/labelLive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:singleLine="true"
+                android:text="直播"
+                android:textColor="@color/cupo_nav_item_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Nav: Setting -->
+        <LinearLayout
+            android:id="@+id/navSetting"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navSetting"
+            android:nextFocusDown="@id/navSite"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="12dp">
+
+            <View
+                android:id="@+id/indSetting"
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@color/cupo_accent_red"
+                android:visibility="invisible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_setting"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/labelSetting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:singleLine="true"
+                android:text="设置"
+                android:textColor="@color/cupo_nav_item_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Bottom: Site Switcher (shows cleaned site name when expanded) -->
+        <LinearLayout
+            android:id="@+id/navSite"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_nav_item"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:nextFocusLeft="@id/navSite"
+            android:nextFocusUp="@id/navSetting"
+            android:nextFocusDown="@id/navSite"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="10dp">
+
+            <View
+                android:layout_width="3dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:visibility="invisible" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true"
+                android:src="@drawable/ic_nav_site"
+                app:tint="@color/cupo_nav_item_text" />
+
+            <LinearLayout
+                android:id="@+id/siteTextBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:alpha="0"
+                android:duplicateParentState="true"
+                android:orientation="vertical">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:duplicateParentState="true"
+                    android:singleLine="true"
+                    android:text="切换片源"
+                    android:textColor="@color/cupo_nav_item_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/labelSite"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:duplicateParentState="true"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_nav_item_text"
+                    android:textSize="10sp"
+                    tools:text="精选片单" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</merge>

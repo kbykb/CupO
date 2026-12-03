@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cupo_bg_canvas"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- 1. Full-bleed Seamless Cinema Backdrop Canvas (extends behind poster wall, zero hard edges) -->
+    <com.fongmi.android.tv.ui.custom.CinemaBackdropView
+        android:id="@+id/heroBackdropView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 2. Full-height Netflix Poster Wall & Continue Watching Rows -->
+    <com.fongmi.android.tv.ui.custom.ProgressLayout
+        android:id="@+id/progressLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <androidx.leanback.widget.VerticalGridView
+            android:id="@+id/recycler"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="32dp"
+            android:paddingTop="246dp"
+            android:paddingEnd="32dp"
+            android:paddingBottom="32dp"
+            app:focusOutEnd="true"
+            app:focusOutFront="true" />
+
+    </com.fongmi.android.tv.ui.custom.ProgressLayout>
+
+    <!-- 3. Hero CTA Buttons (positioned cleanly below CinemaBackdropView metadata) -->
+    <LinearLayout
+        android:id="@+id/heroActions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="202dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/btnHeroPlay"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_btn_primary_red"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:nextFocusRight="@id/btnHeroDetail"
+            android:nextFocusUp="@id/btnHeroPlay"
+            android:nextFocusDown="@id/recycler"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:singleLine="true"
+            android:text="▶  立即播放"
+            android:textColor="@color/cupo_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/btnHeroDetail"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_btn_secondary_glass"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:nextFocusLeft="@id/btnHeroPlay"
+            android:nextFocusRight="@id/btnHeroDetail"
+            android:nextFocusUp="@id/btnHeroDetail"
+            android:nextFocusDown="@id/recycler"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:singleLine="true"
+            android:text="更多详情"
+            android:textColor="@color/cupo_btn_secondary_text"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <!-- Subtle top-right background-sync dot + clock (zero clutter, zero dirty site name) -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|top"
+        android:layout_marginTop="20dp"
+        android:layout_marginEnd="32dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/syncIndicator"
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginEnd="8dp"
+            android:alpha="0.72"
+            android:background="@drawable/bg_red_dot"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:shadowColor="#B0000000"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="@color/cupo_text_secondary"
+            android:textSize="13sp"
+            tools:text="22:18" />
+
+    </LinearLayout>
+
+</FrameLayout>

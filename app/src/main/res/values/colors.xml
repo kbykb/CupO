@@ -1,0 +1,46 @@
+<resources>
+
+    <color name="transparent">#00000000</color>
+    <color name="black">#000000</color>
+    <color name="black_05">#0D000000</color>
+    <color name="black_10">#1A000000</color>
+    <color name="black_15">#26000000</color>
+    <color name="black_20">#33000000</color>
+    <color name="black_30">#4D000000</color>
+    <color name="black_40">#66000000</color>
+    <color name="black_50">#80000000</color>
+    <color name="black_60">#99000000</color>
+    <color name="black_70">#B3000000</color>
+    <color name="black_80">#CC000000</color>
+    <color name="black_90">#E6000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="white_05">#0DFFFFFF</color>
+    <color name="white_15">#26FFFFFF</color>
+    <color name="white_10">#1AFFFFFF</color>
+    <color name="white_20">#33FFFFFF</color>
+    <color name="white_30">#4DFFFFFF</color>
+    <color name="white_40">#66FFFFFF</color>
+    <color name="white_50">#80FFFFFF</color>
+    <color name="white_60">#99FFFFFF</color>
+    <color name="white_70">#B3FFFFFF</color>
+    <color name="white_80">#CCFFFFFF</color>
+    <color name="white_90">#E6FFFFFF</color>
+
+    <!-- CupO Netflix Cinema Design Tokens -->
+    <color name="cupo_bg_canvas">#0A0B0E</color>
+    <color name="cupo_bg_surface">#15171F</color>
+    <color name="cupo_bg_elevated">#1E212B</color>
+    <color name="cupo_accent_red">#E50914</color>
+    <color name="cupo_accent_red_focus">#FF1F2B</color>
+    <color name="cupo_accent_red_light">#FF525C</color>
+    <color name="cupo_accent_red_tint">#2BE50914</color>
+    <color name="cupo_text_primary">#FFFFFF</color>
+    <color name="cupo_text_secondary">#B3B7C4</color>
+    <color name="cupo_text_tertiary">#7A8090</color>
+    <color name="cupo_rating_gold">#F5C518</color>
+    <color name="cupo_focus_border">#FFFFFF</color>
+    <color name="cupo_pill_glass_bg">#24FFFFFF</color>
+    <color name="cupo_pill_glass_stroke">#33FFFFFF</color>
+    <color name="cupo_badge_bg">#B30A0B0E</color>
+
+</resources>

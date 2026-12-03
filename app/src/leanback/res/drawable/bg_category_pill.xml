@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/cupo_focus_border" />
+            <corners android:radius="18dp" />
+            <padding
+                android:bottom="6dp"
+                android:left="14dp"
+                android:right="14dp"
+                android:top="6dp" />
+        </shape>
+    </item>
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/cupo_accent_red" />
+            <corners android:radius="18dp" />
+            <padding
+                android:bottom="6dp"
+                android:left="14dp"
+                android:right="14dp"
+                android:top="6dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#1AFFFFFF" />
+            <corners android:radius="18dp" />
+            <padding
+                android:bottom="6dp"
+                android:left="14dp"
+                android:right="14dp"
+                android:top="6dp" />
+        </shape>
+    </item>
+</selector>

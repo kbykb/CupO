@@ -1,0 +1,25 @@
+# IDE & OS
+.idea
+.vscode
+.settings
+.DS_Store
+
+# Gradle & Build
+.gradle
+*build
+/Release
+dist/
+*.apk
+*.aab
+lib-*.aar
+
+# Signing & Local Secrets
+local.properties
+keystore.properties
+signing.properties
+*.jks
+*.keystore
+*.p12
+
+# Design Drafts & Raw Screenshots
+design/

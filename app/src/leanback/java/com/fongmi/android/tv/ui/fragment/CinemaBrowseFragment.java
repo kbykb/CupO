@@ -1,0 +1,591 @@
+package com.fongmi.android.tv.ui.fragment;
+
+import android.annotation.SuppressLint;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.leanback.widget.ArrayObjectAdapter;
+import androidx.leanback.widget.FocusHighlight;
+import androidx.leanback.widget.HorizontalGridView;
+import androidx.leanback.widget.ItemBridgeAdapter;
+import androidx.leanback.widget.ListRow;
+import androidx.leanback.widget.VerticalGridView;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewbinding.ViewBinding;
+
+import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.bean.Cache;
+import com.fongmi.android.tv.bean.Class;
+import com.fongmi.android.tv.bean.Filter;
+import com.fongmi.android.tv.bean.MediaMeta;
+import com.fongmi.android.tv.bean.Result;
+import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.bean.Value;
+import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.databinding.FragmentCinemaBrowseBinding;
+import com.fongmi.android.tv.model.SiteViewModel;
+import com.fongmi.android.tv.ui.activity.CollectActivity;
+import com.fongmi.android.tv.ui.activity.HomeActivity;
+import com.fongmi.android.tv.ui.activity.VideoActivity;
+import com.fongmi.android.tv.ui.adapter.BrowseCategoryAdapter;
+import com.fongmi.android.tv.ui.adapter.BrowseVodAdapter;
+import com.fongmi.android.tv.ui.base.BaseFragment;
+import com.fongmi.android.tv.ui.base.CupoPageFragment;
+import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
+import com.fongmi.android.tv.ui.custom.CustomSelector;
+import com.fongmi.android.tv.ui.custom.FocusAnimator;
+import com.fongmi.android.tv.ui.presenter.FilterPresenter;
+import com.fongmi.android.tv.utils.MetaScraper;
+import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.TitleCleaner;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+
+public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragment, BrowseCategoryAdapter.Listener, BrowseVodAdapter.Listener {
+
+    private static final String SCRAPE_TAG = "cinema_browse_preview";
+    private static final long PREVIEW_DEBOUNCE_MS = 220L;
+    private static final long CATEGORY_DEBOUNCE_MS = 150L;
+    private static final int GRID_COLUMNS = 6;
+
+    private FragmentCinemaBrowseBinding mBinding;
+    private BrowseCategoryAdapter mCategoryAdapter;
+    private BrowseVodAdapter mVodAdapter;
+    private ArrayObjectAdapter mFilterAdapter;
+    private SiteViewModel mViewModel;
+
+    private final Handler mPreviewHandler = new Handler(Looper.getMainLooper());
+    private Runnable mPendingPreview;
+    private Runnable mPendingCategory;
+    private final HashMap<String, String> mExtends = new HashMap<>();
+    private final Deque<String> mFolderStack = new ArrayDeque<>();
+    private List<Filter> mCurrentFilters = new ArrayList<>();
+    private Class mCurrentType;
+    private String mActiveTypeId = "";
+    private String mSiteKey = "";
+    private int mPage = 1;
+    private boolean mLoading;
+    private boolean mNoMore;
+    private boolean mFilterOpen;
+    private boolean mTypesLoaded;
+    private Vod mPreviewVod;
+    private View mLastFocusedView;
+    private String mPendingSnapSiteKey;
+    private String mPendingSnapSiteName;
+    private Result mPendingSnapResult;
+
+    private Site getHome() {
+        return VodConfig.get().getHome();
+    }
+
+    @Override
+    protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return mBinding = FragmentCinemaBrowseBinding.inflate(inflater, container, false);
+    }
+
+    @Override
+    protected void initView() {
+        mBinding.previewBackdrop.setCompactMode(true);
+        mBinding.previewBackdrop.showWelcome("CupO 影院片库", "片库浏览", "选择上方分类或在下方 6 列海报墙移动焦点实时预览剧照与评分。");
+        setCategoryGrid();
+        setFilterGrid();
+        setPosterGrid();
+        setViewModel();
+        if (mPendingSnapResult != null) {
+            renderSnapshotNow(mPendingSnapSiteKey, mPendingSnapSiteName, mPendingSnapResult);
+        }
+    }
+
+    @Override
+    protected void initEvent() {
+        FocusAnimator.bindButton(mBinding.btnFilter);
+        mBinding.btnFilter.setOnClickListener(v -> toggleFilterDrawer(!mFilterOpen));
+    }
+
+    @SuppressLint("RestrictedApi")
+    private void setCategoryGrid() {
+        mCategoryAdapter = new BrowseCategoryAdapter(this);
+        mBinding.categoryGrid.setHorizontalSpacing(ResUtil.dp2px(10));
+        mBinding.categoryGrid.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        mBinding.categoryGrid.setItemViewCacheSize(3);
+        mBinding.categoryGrid.setItemAnimator(null);
+        mBinding.categoryGrid.setItemAlignmentOffset(0);
+        mBinding.categoryGrid.setItemAlignmentOffsetPercent(0f);
+        mBinding.categoryGrid.setWindowAlignment(HorizontalGridView.WINDOW_ALIGN_LOW_EDGE);
+        mBinding.categoryGrid.setWindowAlignmentOffset(0);
+        mBinding.categoryGrid.setWindowAlignmentOffsetPercent(HorizontalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
+        mBinding.categoryGrid.setAdapter(mCategoryAdapter);
+    }
+
+    @SuppressLint("RestrictedApi")
+    private void setFilterGrid() {
+        CustomSelector selector = new CustomSelector();
+        selector.addPresenter(ListRow.class, new CustomRowPresenter(8, FocusHighlight.ZOOM_FACTOR_NONE, HorizontalGridView.FOCUS_SCROLL_ALIGNED), FilterPresenter.class);
+        mFilterAdapter = new ArrayObjectAdapter(selector);
+        mBinding.filterGrid.setVerticalSpacing(ResUtil.dp2px(8));
+        mBinding.filterGrid.setItemViewCacheSize(3);
+        mBinding.filterGrid.setItemAnimator(null);
+        mBinding.filterGrid.setAdapter(new ItemBridgeAdapter(mFilterAdapter));
+    }
+
+    @SuppressLint("RestrictedApi")
+    private void setPosterGrid() {
+        mVodAdapter = new BrowseVodAdapter(this);
+        mBinding.posterGrid.setNumColumns(GRID_COLUMNS);
+        mBinding.posterGrid.setHorizontalSpacing(ResUtil.dp2px(14));
+        mBinding.posterGrid.setVerticalSpacing(ResUtil.dp2px(18));
+        mBinding.posterGrid.setItemViewCacheSize(3);
+        mBinding.posterGrid.setItemAnimator(null);
+        mBinding.posterGrid.setItemAlignmentOffset(0);
+        mBinding.posterGrid.setItemAlignmentOffsetPercent(0f);
+        mBinding.posterGrid.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_LOW_EDGE);
+        mBinding.posterGrid.setWindowAlignmentOffset(ResUtil.dp2px(14));
+        mBinding.posterGrid.setWindowAlignmentOffsetPercent(VerticalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
+        mBinding.posterGrid.setAdapter(mVodAdapter);
+        mBinding.posterGrid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                if (mLoading || mNoMore || mVodAdapter.getItemCount() == 0) return;
+                int selected = mBinding.posterGrid.getSelectedPosition();
+                if (selected >= mVodAdapter.getItemCount() - GRID_COLUMNS * 2) {
+                    loadNextPage();
+                }
+            }
+        });
+    }
+
+    private void setViewModel() {
+        mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
+        mViewModel.getResult().observe(getViewLifecycleOwner(), this::onPageResult);
+        mViewModel.getAction().observe(getViewLifecycleOwner(), result -> {
+            if (result != null) Notify.show(result.getMsg());
+        });
+    }
+
+    public void bindSnapshot(String siteKey, String siteName, @Nullable Result result) {
+        if (result == null) return;
+        mPendingSnapSiteKey = siteKey;
+        mPendingSnapSiteName = siteName;
+        mPendingSnapResult = result;
+        if (mBinding == null || mCategoryAdapter == null) return;
+        renderSnapshotNow(siteKey, siteName, result);
+    }
+
+    private void renderSnapshotNow(String siteKey, String siteName, @NonNull Result result) {
+        mPendingSnapResult = null;
+        List<Class> types = result.getTypes();
+        if (types.isEmpty()) return;
+        mCategoryAdapter.setItems(types);
+        mBinding.categoryGrid.setSelectedPosition(0);
+        mCurrentType = types.get(0);
+        mActiveTypeId = mCurrentType.getTypeId();
+        mCategoryAdapter.setSelectedPosition(0);
+        if (!result.getList().isEmpty()) {
+            mVodAdapter.setItems(result.getList());
+            mBinding.progressLayout.showContent(true, result.getList().size());
+            applyPreview(result.getList().get(0));
+        }
+    }
+
+    public void bindHomeResult(@Nullable Result result) {
+        if (mBinding == null) return;
+        String key = getHome().getKey();
+        if (TextUtils.isEmpty(key)) return;
+        List<Class> types = result != null ? result.getTypes() : new ArrayList<>();
+        boolean siteChanged = !TextUtils.equals(mSiteKey, key);
+        if (!siteChanged && mTypesLoaded && !types.isEmpty()) return;
+
+        mSiteKey = key;
+        mTypesLoaded = !types.isEmpty();
+        mFolderStack.clear();
+        mExtends.clear();
+        toggleFilterDrawer(false);
+        mCategoryAdapter.setItems(types);
+
+        if (types.isEmpty()) {
+            mCurrentType = null;
+            mActiveTypeId = "";
+            mVodAdapter.clear();
+            mBinding.btnFilter.setVisibility(View.GONE);
+            mBinding.progressLayout.showEmpty();
+            String siteClean = TitleCleaner.cleanSiteName(getHome().getName());
+            mBinding.previewBackdrop.showWelcome("CupO 影院片库", TextUtils.isEmpty(siteClean) ? "暂无分类" : siteClean, "当前站源暂无分类片库，可在左栏切换其他站源。");
+        } else {
+            mBinding.categoryGrid.setSelectedPosition(0);
+            selectCategory(types.get(0), 0);
+        }
+    }
+
+    private void cancelPendingCategory() {
+        if (mPendingCategory != null) {
+            mPreviewHandler.removeCallbacks(mPendingCategory);
+            mPendingCategory = null;
+        }
+    }
+
+    @Override
+    public void onCategoryFocused(Class item, int position) {
+        if (getActivity() != null) mLastFocusedView = getActivity().getCurrentFocus();
+        if (item == null || TextUtils.equals(mActiveTypeId, item.getTypeId())) return;
+        cancelPendingCategory();
+        mPendingCategory = () -> {
+            mPendingCategory = null;
+            if (!isAdded() || mBinding == null || !isVisible()) return;
+            selectCategory(item, position);
+        };
+        mPreviewHandler.postDelayed(mPendingCategory, CATEGORY_DEBOUNCE_MS);
+    }
+
+    @Override
+    public void onCategorySelected(Class item, int position) {
+        cancelPendingCategory();
+        if (item == null) return;
+        if (!TextUtils.equals(mActiveTypeId, item.getTypeId())) {
+            selectCategory(item, position);
+        } else if (mVodAdapter.getItemCount() > 0 && mBinding != null) {
+            mBinding.posterGrid.requestFocus();
+        }
+    }
+
+    private void selectCategory(Class item, int position) {
+        if (item == null || mBinding == null) return;
+        if (mBinding.categoryGrid.isComputingLayout() || mBinding.posterGrid.isComputingLayout()) {
+            mBinding.posterGrid.post(() -> selectCategory(item, position));
+            return;
+        }
+        mCurrentType = item;
+        mActiveTypeId = item.getTypeId();
+        mFolderStack.clear();
+        mExtends.clear();
+        mCategoryAdapter.setSelectedPosition(position);
+        toggleFilterDrawer(false);
+        setupFilters(item);
+        loadFirstPage();
+    }
+
+    private void setupFilters(Class type) {
+        mFilterAdapter.clear();
+        List<Filter> copied = Cache.copy(type.getTypeId());
+        if (copied.isEmpty() && !type.getFilters().isEmpty()) {
+            copied = new ArrayList<>();
+            for (Filter f : type.getFilters()) copied.add(f.copy());
+        }
+        mCurrentFilters = copied;
+        mBinding.btnFilter.setVisibility(mCurrentFilters.isEmpty() ? View.GONE : View.VISIBLE);
+        for (Filter filter : mCurrentFilters) {
+            FilterPresenter presenter = new FilterPresenter(filter.getKey());
+            ArrayObjectAdapter rowAdapter = new ArrayObjectAdapter(presenter);
+            presenter.setOnClickListener((key, value) -> onFilterClick(rowAdapter, key, value));
+            rowAdapter.setItems(filter.getValue(), null);
+            mFilterAdapter.add(new ListRow(rowAdapter));
+        }
+    }
+
+    private void onFilterClick(ArrayObjectAdapter rowAdapter, String key, Value item) {
+        for (int i = 0; i < rowAdapter.size(); i++) {
+            ((Value) rowAdapter.get(i)).setActivated(item);
+        }
+        rowAdapter.notifyArrayItemRangeChanged(0, rowAdapter.size());
+        if (item.isActivated()) mExtends.put(key, item.getV());
+        else mExtends.remove(key);
+        loadFirstPage();
+    }
+
+    private void toggleFilterDrawer(boolean open) {
+        if (mBinding == null) return;
+        if (open && mCurrentFilters.isEmpty()) open = false;
+        mFilterOpen = open;
+        mBinding.btnFilter.setActivated(open);
+        mBinding.filterDrawer.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) mBinding.filterGrid.requestFocus();
+    }
+
+    private void loadFirstPage() {
+        if (TextUtils.isEmpty(mSiteKey) || TextUtils.isEmpty(mActiveTypeId)) return;
+        cancelPendingPreview();
+        mPage = 1;
+        mNoMore = false;
+        mLoading = true;
+        mPreviewVod = null;
+        mVodAdapter.clear();
+        mBinding.progressLayout.showProgress();
+        mViewModel.categoryContent(mSiteKey, mActiveTypeId, "1", true, new HashMap<>(mExtends));
+    }
+
+    private void loadNextPage() {
+        if (mLoading || mNoMore || TextUtils.isEmpty(mSiteKey) || TextUtils.isEmpty(mActiveTypeId)) return;
+        mLoading = true;
+        mPage++;
+        mViewModel.categoryContent(mSiteKey, mActiveTypeId, String.valueOf(mPage), true, new HashMap<>(mExtends));
+    }
+
+    private void onPageResult(Result result) {
+        mLoading = false;
+        if (TextUtils.isEmpty(mSiteKey)) return;
+        if (mBinding == null) return;
+        List<Vod> list = result != null ? result.getList() : new ArrayList<>();
+        if (mPage == 1) {
+            mVodAdapter.setItems(list);
+            mBinding.progressLayout.showContent(true, list.size());
+            if (!list.isEmpty()) {
+                mBinding.posterGrid.setSelectedPosition(0);
+                applyPreview(list.get(0));
+            }
+        } else {
+            if (list.isEmpty()) mNoMore = true;
+            else mVodAdapter.addItems(list);
+        }
+        if (result != null && result.getPageCount() > 0 && mPage >= result.getPageCount()) {
+            mNoMore = true;
+        }
+    }
+
+    private void cancelPendingPreview() {
+        if (mPendingPreview != null) {
+            mPreviewHandler.removeCallbacks(mPendingPreview);
+            mPendingPreview = null;
+        }
+    }
+
+    private void schedulePreview(Vod item) {
+        if (item == null) return;
+        cancelPendingPreview();
+        mPendingPreview = () -> applyPreview(item);
+        mPreviewHandler.postDelayed(mPendingPreview, PREVIEW_DEBOUNCE_MS);
+    }
+
+    private void applyPreview(Vod item) {
+        if (!isAdded() || mBinding == null || item == null) return;
+        mPreviewVod = item;
+        String catLabel = mCurrentType != null ? ("片库 · " + mCurrentType.getTypeName()) : "CupO 影院片库";
+        String fallbackDesc = !TextUtils.isEmpty(item.getContent()) ? item.getContent() : buildSummary(item);
+        mBinding.previewBackdrop.bind(catLabel, item.getName(), item.getPic(), item.getRemarks(), item.getYear(), fallbackDesc, null);
+
+        final String targetId = item.getId();
+        MetaScraper.get().fetch(SCRAPE_TAG, item.getName(), item.getYear(), (MediaMeta meta) -> {
+            if (!isAdded() || mBinding == null || mPreviewVod == null || !TextUtils.equals(targetId, mPreviewVod.getId())) return;
+            if (meta != null) {
+                mBinding.previewBackdrop.bind(catLabel, item.getName(), item.getPic(), item.getRemarks(), item.getYear(), fallbackDesc, meta);
+            }
+        });
+    }
+
+    private String buildSummary(Vod item) {
+        List<String> parts = new ArrayList<>();
+        if (!TextUtils.isEmpty(item.getTypeName())) parts.add(item.getTypeName());
+        if (!TextUtils.isEmpty(item.getArea())) parts.add(item.getArea());
+        String r = TitleCleaner.cleanRemarks(item.getRemarks());
+        if (!TextUtils.isEmpty(r) && !TitleCleaner.isPureRatingRemark(r)) parts.add(r);
+        return parts.isEmpty() ? "按确认键进入影院详情页，支持一键全屏播放与跨站换源。" : TextUtils.join(" · ", parts);
+    }
+
+    @Override
+    public void onVodClick(Vod item) {
+        if (item == null) return;
+        if (TextUtils.isEmpty(mSiteKey)) {
+            Notify.show("正在完成片源连接，请稍候...");
+            return;
+        }
+        if (item.isAction()) {
+            mViewModel.action(mSiteKey, item.getAction());
+        } else if (item.isFolder()) {
+            mFolderStack.push(mActiveTypeId);
+            mActiveTypeId = item.getId();
+            loadFirstPage();
+        } else if (getHome().isIndex()) {
+            if (getActivity() instanceof HomeActivity home) home.openSearch(item.getName());
+            else CollectActivity.start(requireActivity(), item.getName());
+        } else {
+            VideoActivity.start(requireActivity(), mSiteKey, item.getId(), item.getName(), item.getPic());
+        }
+    }
+
+    @Override
+    public boolean onVodLongClick(Vod item) {
+        if (item.isAction() || item.isFolder()) return false;
+        if (getActivity() instanceof HomeActivity home) home.openSearch(item.getName());
+        else CollectActivity.start(requireActivity(), item.getName());
+        return true;
+    }
+
+    @Override
+    public void onVodFocus(Vod item, int position) {
+        if (getActivity() != null) mLastFocusedView = getActivity().getCurrentFocus();
+        schedulePreview(item);
+        if (!mLoading && !mNoMore && position >= mVodAdapter.getItemCount() - GRID_COLUMNS * 2) {
+            loadNextPage();
+        }
+    }
+
+    @Override
+    public boolean handleVerticalKey(boolean isDown) {
+        if (mBinding == null || getActivity() == null) return false;
+        View focused = getActivity().getCurrentFocus();
+        if (isDown) {
+            if (isDescendantOf(focused, mBinding.categoryBar)) {
+                if (mPendingCategory != null) {
+                    Runnable pending = mPendingCategory;
+                    cancelPendingCategory();
+                    pending.run();
+                }
+                if (mFilterOpen) return mBinding.filterGrid.requestFocus();
+                if (mVodAdapter.getItemCount() > 0) return mBinding.posterGrid.requestFocus();
+                return true;
+            } else if (isDescendantOf(focused, mBinding.filterDrawer)) {
+                int lastRow = mFilterAdapter != null ? mFilterAdapter.size() - 1 : -1;
+                if (lastRow >= 0 && mBinding.filterGrid.getSelectedPosition() >= lastRow) {
+                    if (mVodAdapter.getItemCount() > 0) return mBinding.posterGrid.requestFocus();
+                    return true;
+                }
+            }
+        } else {
+            if (isDescendantOf(focused, mBinding.posterGrid)) {
+                int pos = mBinding.posterGrid.getSelectedPosition();
+                if (pos >= 0 && pos < GRID_COLUMNS) {
+                    if (mFilterOpen) return mBinding.filterGrid.requestFocus();
+                    return mBinding.categoryGrid.requestFocus();
+                }
+            } else if (isDescendantOf(focused, mBinding.filterDrawer)) {
+                if (mBinding.filterGrid.getSelectedPosition() <= 0) {
+                    return mBinding.categoryGrid.requestFocus();
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isDescendantOf(View child, View parent) {
+        if (child == null || parent == null) return false;
+        ViewParent p = child.getParent();
+        while (p != null) {
+            if (p == parent) return true;
+            p = p.getParent();
+        }
+        return false;
+    }
+
+    @Override
+    public boolean requestContentFocus() {
+        if (mBinding == null) return false;
+        if (mLastFocusedView != null && mLastFocusedView.isAttachedToWindow() && mLastFocusedView.isFocusable()) {
+            if (mLastFocusedView.requestFocus()) return true;
+        }
+        if (mVodAdapter.getItemCount() > 0 && mBinding.posterGrid.requestFocus()) return true;
+        if (mCategoryAdapter.getItemCount() > 0 && mBinding.categoryGrid.requestFocus()) return true;
+        return false;
+    }
+
+    @Override
+    public boolean canEnterNavRail() {
+        if (mBinding == null || getActivity() == null) return true;
+        View focused = getActivity().getCurrentFocus();
+        if (focused == null) return true;
+        if (isDescendantOf(focused, mBinding.categoryGrid)) {
+            return mBinding.categoryGrid.getSelectedPosition() <= 0;
+        }
+        if (focused == mBinding.btnFilter) {
+            return mCategoryAdapter.getItemCount() == 0;
+        }
+        if (isDescendantOf(focused, mBinding.posterGrid)) {
+            int pos = mBinding.posterGrid.getSelectedPosition();
+            return pos <= 0 || (pos % GRID_COLUMNS == 0);
+        }
+        if (isDescendantOf(focused, mBinding.filterDrawer)) {
+            ViewParent p = focused.getParent();
+            while (p != null && p != mBinding.filterGrid) {
+                if (p instanceof HorizontalGridView hg) return hg.getSelectedPosition() <= 0;
+                p = p.getParent();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean onBackPressed() {
+        if (mBinding == null) return false;
+        if (mFilterOpen) {
+            toggleFilterDrawer(false);
+            mBinding.btnFilter.requestFocus();
+            return true;
+        }
+        if (!mFolderStack.isEmpty()) {
+            mActiveTypeId = mFolderStack.pop();
+            loadFirstPage();
+            return true;
+        }
+        View focused = getActivity() != null ? getActivity().getCurrentFocus() : null;
+        if (isDescendantOf(focused, mBinding.posterGrid)) {
+            if (mBinding.posterGrid.getSelectedPosition() >= GRID_COLUMNS) {
+                mBinding.posterGrid.setSelectedPosition(0);
+                return true;
+            }
+            if (mCategoryAdapter.getItemCount() > 0) {
+                mBinding.categoryGrid.requestFocus();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (mBinding == null) return;
+        if (hidden) {
+            cancelPendingPreview();
+            cancelPendingCategory();
+            MetaScraper.get().cancel(SCRAPE_TAG);
+            mBinding.previewBackdrop.clear();
+        } else if (mPreviewVod != null) {
+            applyPreview(mPreviewVod);
+        }
+    }
+
+    @Override
+    public void onSiteChanged() {
+        cancelPendingPreview();
+        cancelPendingCategory();
+        MetaScraper.get().cancel(SCRAPE_TAG);
+        mPendingSnapResult = null;
+        mTypesLoaded = false;
+        mSiteKey = "";
+        mActiveTypeId = "";
+        mCurrentType = null;
+        mPreviewVod = null;
+        mLastFocusedView = null;
+        mFolderStack.clear();
+        mExtends.clear();
+        if (mBinding != null) {
+            toggleFilterDrawer(false);
+            mCategoryAdapter.setItems(new ArrayList<>());
+            mVodAdapter.clear();
+            mBinding.btnFilter.setVisibility(View.GONE);
+            mBinding.progressLayout.showProgress();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        cancelPendingPreview();
+        cancelPendingCategory();
+        MetaScraper.get().cancel(SCRAPE_TAG);
+        mPreviewHandler.removeCallbacksAndMessages(null);
+        if (mBinding != null) mBinding.previewBackdrop.clear();
+        mLastFocusedView = null;
+        super.onDestroyView();
+    }
+}

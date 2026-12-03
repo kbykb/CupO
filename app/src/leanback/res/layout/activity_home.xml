@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cupo_bg_canvas"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- Right Content Shell (leaves 60dp for collapsed CupoNavRail icon strip) -->
+    <FrameLayout
+        android:id="@+id/contentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginStart="60dp"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
+    <!-- Left Collapsible Navigation Rail (GPU overlay on expand, zero right-pane jitter) -->
+    <com.fongmi.android.tv.ui.custom.CupoNavRail
+        android:id="@+id/navRail"
+        android:layout_width="212dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:elevation="18dp" />
+
+</FrameLayout>

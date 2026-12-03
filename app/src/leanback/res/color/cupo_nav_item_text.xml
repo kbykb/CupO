@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/cupo_bg_canvas" android:state_focused="true" />
+    <item android:color="@color/cupo_text_primary" android:state_activated="true" />
+    <item android:color="@color/cupo_text_secondary" />
+</selector>

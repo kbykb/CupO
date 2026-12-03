@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cupo_bg_canvas"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- Windowless Netflix Cinema Detail Layer -->
+    <com.fongmi.android.tv.ui.custom.ProgressLayout
+        android:id="@+id/progressLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/cupo_bg_canvas"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- Full-bleed CinemaBackdropView (Mode A 16:9 HD still OR Mode B radial Palette + top-right 2:3 sharp poster) -->
+        <FrameLayout
+            android:id="@+id/detailBgLayer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <com.fongmi.android.tv.ui.custom.CinemaBackdropView
+                android:id="@+id/cinemaBackdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </FrameLayout>
+
+        <!-- Left Cinema Metadata + Netflix CTA Row -->
+        <LinearLayout
+            android:id="@+id/detailMetaColumn"
+            android:layout_width="640dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="48dp"
+            android:layout_marginTop="24dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical">
+
+            <!-- Eyebrow: Red dot + Cleaned Site Name + Cleaned Remark -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_red_dot" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/site"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    tools:text="站源：极速片库" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/remark"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_glass"
+                    android:ellipsize="end"
+                    android:maxEms="18"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_rating_gold"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="更新至第 36 集 · 4K"
+                    tools:visibility="visible" />
+
+            </LinearLayout>
+
+            <!-- Optional TMDB ClearLogo -->
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/titleLogo"
+                android:layout_width="260dp"
+                android:layout_height="56dp"
+                android:layout_marginTop="6dp"
+                android:adjustViewBounds="true"
+                android:scaleType="fitStart"
+                android:visibility="gone" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:shadowColor="#B0000000"
+                android:shadowDy="2"
+                android:shadowRadius="4"
+                android:textColor="@color/cupo_text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                tools:text="庆余年第二季" />
+
+            <!-- Rating + Year + Area + Type Glass Pills -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/row1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/ratingBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_glass"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_rating_gold"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="★ 8.7"
+                    tools:visibility="visible" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/year"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_glass"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_text_primary"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="2024"
+                    tools:visibility="visible" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/area"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_glass"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_text_secondary"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="中国大陆"
+                    tools:visibility="visible" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/type"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_glass"
+                    android:singleLine="true"
+                    android:textColor="@color/cupo_text_secondary"
+                    android:textSize="11sp"
+                    android:visibility="gone"
+                    tools:text="古装 · 权谋"
+                    tools:visibility="visible" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/director"
+                android:layout_width="560dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:nextFocusDown="@id/actor"
+                android:singleLine="true"
+                android:textColor="@color/cupo_text_secondary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="导演：孙皓"
+                tools:visibility="visible" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/actor"
+                android:layout_width="560dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:nextFocusDown="@id/btnPlayFull"
+                android:singleLine="true"
+                android:textColor="@color/cupo_text_secondary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="主演：张若昀 / 李沁 / 陈道明"
+                tools:visibility="visible" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/overviewText"
+                android:layout_width="560dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:lineSpacingExtra="2dp"
+                android:maxLines="2"
+                android:textColor="@color/cupo_text_tertiary"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="范闲率领使团回归途中，二皇子以费介、范思辙以及滕家遗孤的安危来威胁范闲，逼他向自己俯首称臣。"
+                tools:visibility="visible" />
+
+            <!-- Primary Red CTA + Obsidian Glass Secondary Buttons -->
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:id="@+id/row2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/btnPlayFull"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_btn_primary_red"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:maxWidth="210dp"
+                    android:nextFocusLeft="@id/btnPlayFull"
+                    android:nextFocusRight="@id/change1"
+                    android:nextFocusUp="@id/actor"
+                    android:nextFocusDown="@id/flag"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:singleLine="true"
+                    android:text="▶  立即播放"
+                    android:textColor="@color/cupo_text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/change1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_secondary_glass"
+                    android:drawablePadding="5dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusLeft="@id/btnPlayFull"
+                    android:nextFocusRight="@id/keep"
+                    android:nextFocusUp="@id/actor"
+                    android:nextFocusDown="@id/flag"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:singleLine="true"
+                    android:text="@string/play_change"
+                    android:textColor="@color/cupo_btn_secondary_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_detail_change"
+                    app:drawableTint="@color/cupo_btn_secondary_text" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/keep"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_secondary_glass"
+                    android:drawablePadding="5dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusLeft="@id/change1"
+                    android:nextFocusRight="@id/btnSearchSame"
+                    android:nextFocusUp="@id/actor"
+                    android:nextFocusDown="@id/flag"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:singleLine="true"
+                    android:text="@string/keep"
+                    android:textColor="@color/cupo_btn_secondary_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_detail_keep_off"
+                    app:drawableTint="@color/cupo_btn_secondary_text" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/btnSearchSame"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_secondary_glass"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusLeft="@id/keep"
+                    android:nextFocusRight="@id/btnReverse"
+                    android:nextFocusUp="@id/actor"
+                    android:nextFocusDown="@id/flag"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:singleLine="true"
+                    android:text="搜同名"
+                    android:textColor="@color/cupo_btn_secondary_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/btnReverse"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_btn_secondary_glass"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusLeft="@id/btnSearchSame"
+                    android:nextFocusRight="@id/content"
+                    android:nextFocusUp="@id/actor"
+                    android:nextFocusDown="@id/flag"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:singleLine="true"
+                    android:text="倒序"
+                    android:textColor="@color/cupo_btn_secondary_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/content"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_btn_secondary_glass"
+                    android:drawablePadding="5dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:nextFocusLeft="@id/btnReverse"
+                    android:nextFocusRight="@id/content"
+                    android:nextFocusUp="@id/actor"
+                    android:nextFocusDown="@id/flag"
+                    android:paddingStart="13dp"
+                    android:paddingEnd="13dp"
+                    android:singleLine="true"
+                    android:text="完整简介"
+                    android:textColor="@color/cupo_btn_secondary_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:drawableStartCompat="@drawable/ic_detail_desc"
+                    app:drawableTint="@color/cupo_btn_secondary_text" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+
+        </LinearLayout>
+
+        <!-- Bottom Netflix Flag / Quality / Episode / Range / Quick-Site Rails -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/detailMetaColumn"
+            android:layout_marginTop="12dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:overScrollMode="never">
+
+            <androidx.appcompat.widget.LinearLayoutCompat
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingTop="6dp"
+                android:paddingBottom="24dp">
+
+                <androidx.leanback.widget.HorizontalGridView
+                    android:id="@+id/flag"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingStart="48dp"
+                    android:paddingEnd="48dp"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <androidx.leanback.widget.HorizontalGridView
+                    android:id="@+id/quality"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingStart="48dp"
+                    android:paddingEnd="48dp"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <androidx.leanback.widget.HorizontalGridView
+                    android:id="@+id/episode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingStart="48dp"
+                    android:paddingEnd="48dp"
+                    android:visibility="gone" />
+
+                <androidx.leanback.widget.HorizontalGridView
+                    android:id="@+id/array"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingStart="48dp"
+                    android:paddingEnd="48dp"
+                    android:visibility="gone" />
+
+                <androidx.leanback.widget.HorizontalGridView
+                    android:id="@+id/part"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingStart="48dp"
+                    android:paddingEnd="48dp"
+                    android:visibility="gone" />
+
+                <androidx.leanback.widget.HorizontalGridView
+                    android:id="@+id/quick"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingStart="48dp"
+                    android:paddingEnd="48dp"
+                    android:visibility="gone" />
+
+            </androidx.appcompat.widget.LinearLayoutCompat>
+        </androidx.core.widget.NestedScrollView>
+
+    </com.fongmi.android.tv.ui.custom.ProgressLayout>
+
+    <!-- Fullscreen-Only Media3 Player Container (GONE by default in windowless detail mode) -->
+    <FrameLayout
+        android:id="@+id/video"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:visibility="gone">
+
+        <androidx.media3.ui.PlayerView
+            android:id="@+id/exo"
+            style="@style/Player.Vod"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:surface_type="surface_view" />
+
+        <master.flame.danmaku.ui.widget.DanmakuView
+            android:id="@+id/danmaku"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <include
+            android:id="@+id/widget"
+            layout="@layout/view_widget_vod"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <include
+            android:id="@+id/control"
+            layout="@layout/view_control_vod"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/progress"
+            layout="@layout/view_progress"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+    </FrameLayout>
+
+</FrameLayout>

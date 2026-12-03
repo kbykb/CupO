@@ -1,0 +1,7 @@
+<resources>
+
+    <color name="primary">@color/cupo_bg_canvas</color>
+    <color name="primaryDark">@color/cupo_bg_canvas</color>
+    <color name="accent">@color/cupo_accent_red</color>
+
+</resources>

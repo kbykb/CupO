@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="196dp"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/cardFrame"
+        android:layout_width="196dp"
+        android:layout_height="110dp"
+        android:duplicateParentState="true"
+        android:foreground="@drawable/bg_card_focus_stroke">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/cupo_bg_surface"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/Vod.Land" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_hero_scrim_vertical" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/site"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|top"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_badge_dark"
+            android:singleLine="true"
+            android:textColor="@color/cupo_text_primary"
+            android:textSize="10sp"
+            android:visibility="gone"
+            tools:text="站源"
+            tools:visibility="visible" />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="8dp"
+            android:max="100"
+            android:progressDrawable="@drawable/bg_progress_continue"
+            android:visibility="gone"
+            tools:progress="45"
+            tools:visibility="visible" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/delete"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/black_70"
+            android:scaleType="center"
+            android:src="@drawable/ic_vod_delete"
+            android:visibility="gone"
+            app:shapeAppearanceOverlay="@style/Vod.Land" />
+
+    </FrameLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/cupo_text_secondary"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        tools:text="沙丘：第二部" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/remark"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/cupo_text_tertiary"
+        android:textSize="11sp"
+        tools:text="第 4 集 · 剩 18 分钟" />
+
+</LinearLayout>

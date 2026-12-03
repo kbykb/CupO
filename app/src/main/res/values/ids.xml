@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tag_palette_token" type="id" />
+    <item name="tag_palette_target" type="id" />
+    <item name="tag_focus_animator" type="id" />
+</resources>

@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Mode B: Obsidian Radial Atmosphere (tinted by clamped Palette S<=0.30, L in [0.05,0.11]) -->
+    <View
+        android:id="@+id/modeBAtmosphere"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/cupo_bg_canvas" />
+
+    <!-- Mode A: Netflix TV Top-Right 16:9 Stage with 3-way Edge-Aligned Feather Scrims -->
+    <FrameLayout
+        android:id="@+id/backdropStage"
+        android:layout_width="650dp"
+        android:layout_height="355dp"
+        android:layout_gravity="top|end"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/backdropImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop" />
+
+        <View
+            android:id="@+id/scrimHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <View
+            android:id="@+id/scrimVertical"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <View
+            android:id="@+id/scrimCorner"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false" />
+
+    </FrameLayout>
+
+    <!-- Mode B Right-Side Sharp 2:3 Poster Card (softly framed fallback when no HD landscape still exists) -->
+    <FrameLayout
+        android:id="@+id/modeBPosterContainer"
+        android:layout_width="140dp"
+        android:layout_height="210dp"
+        android:layout_gravity="end|top"
+        android:layout_marginTop="30dp"
+        android:layout_marginEnd="56dp"
+        android:elevation="20dp"
+        android:foreground="@drawable/bg_mode_b_poster_frame"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/modeBPoster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/cupo_bg_surface"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/Vod.Grid.Large" />
+
+    </FrameLayout>
+
+    <!-- Left Metadata Content Overlay -->
+    <LinearLayout
+        android:id="@+id/metaContainer"
+        android:layout_width="500dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start|top"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="28dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/eyebrowRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_red_dot" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/eyebrowText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
+                android:singleLine="true"
+                android:textColor="@color/cupo_text_secondary"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="CupO 影院精选" />
+
+        </LinearLayout>
+
+        <!-- Optional TMDB ClearLogo -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/titleLogo"
+            android:layout_width="260dp"
+            android:layout_height="64dp"
+            android:layout_marginTop="4dp"
+            android:adjustViewBounds="true"
+            android:scaleType="fitStart"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/titleText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:lineSpacingMultiplier="1.06"
+            android:maxLines="2"
+            android:shadowColor="#B0000000"
+            android:shadowDy="2"
+            android:shadowRadius="4"
+            android:textColor="@color/cupo_text_primary"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            tools:text="沙丘：第二部" />
+
+        <LinearLayout
+            android:id="@+id/metaPillsRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/ratingBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pill_glass"
+                android:singleLine="true"
+                android:textColor="@color/cupo_rating_gold"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="★ 8.7"
+                tools:visibility="visible" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/yearBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pill_glass"
+                android:singleLine="true"
+                android:textColor="@color/cupo_text_primary"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:text="2024"
+                tools:visibility="visible" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/genreBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_pill_glass"
+                android:ellipsize="end"
+                android:maxEms="14"
+                android:singleLine="true"
+                android:textColor="@color/cupo_text_secondary"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:text="科幻 · 冒险"
+                tools:visibility="visible" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/remarkBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_glass"
+                android:ellipsize="end"
+                android:maxEms="12"
+                android:singleLine="true"
+                android:textColor="@color/cupo_text_secondary"
+                android:textSize="11sp"
+                android:visibility="gone"
+                tools:text="4K HDR"
+                tools:visibility="visible" />
+
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/overviewText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
+            android:textColor="@color/cupo_text_secondary"
+            android:textSize="13sp"
+            tools:text="保罗·厄崔迪与弗雷曼人联手，踏上复仇与宿命交织的星际史诗征程。" />
+
+    </LinearLayout>
+
+</merge>
