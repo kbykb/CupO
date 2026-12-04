@@ -403,8 +403,19 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     private void toggleFilterDrawer(boolean open, boolean requestFocus) {
         if (mBinding == null) return;
         if (open && mCurrentFilters.isEmpty()) open = false;
+        // Move focus to posterGrid BEFORE hiding filterDrawer so Android ViewGroup
+        // never bounces focus back to categoryGrid[0] and triggers category switch!
+        if (!open && mFilterOpen && getActivity() != null) {
+            View focused = getActivity().getCurrentFocus();
+            if (isDescendantOf(focused, mBinding.filterDrawer)) {
+                if (!focusFirstPoster()) {
+                    mBinding.btnFilter.requestFocus();
+                }
+            }
+        }
         mFilterOpen = open;
         mBinding.filterDrawer.setVisibility(open ? View.VISIBLE : View.GONE);
+        mBinding.previewBackdrop.setFilterExpandedMode(open);
         // Tightly shrink top padding when filter drawer is open so at least one full row of posters stays visible!
         int topPx = ResUtil.dp2px(open ? 68 : 186);
         mBinding.browseContainer.setPadding(0, topPx, 0, 0);

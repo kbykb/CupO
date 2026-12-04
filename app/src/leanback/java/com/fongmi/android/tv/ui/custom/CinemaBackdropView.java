@@ -386,6 +386,18 @@ public class CinemaBackdropView extends FrameLayout {
         binding.modeBPosterContainer.setAlpha(alpha);
     }
 
+    public void setFilterExpandedMode(boolean expanded) {
+        int vis = expanded ? View.GONE : View.VISIBLE;
+        binding.metaPillsRow.setVisibility(vis);
+        binding.overviewText.setVisibility(vis);
+        if (expanded) {
+            binding.modeBPosterContainer.setVisibility(View.GONE);
+            binding.metaContainer.setTranslationY(ResUtil.dp2px(-12));
+        } else {
+            binding.metaContainer.setTranslationY(0f);
+        }
+    }
+
     public void clear() {
         lastBackdropUrl = null;
         lastModeBPosterUrl = null;
