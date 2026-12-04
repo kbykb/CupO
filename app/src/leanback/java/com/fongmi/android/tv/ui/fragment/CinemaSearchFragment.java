@@ -220,9 +220,8 @@ public class CinemaSearchFragment extends BaseFragment implements CupoPageFragme
         mBinding.sitePillGrid.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
         mBinding.sitePillGrid.setItemViewCacheSize(3);
         mBinding.sitePillGrid.setItemAnimator(null);
-        mBinding.sitePillGrid.setItemAlignmentOffset(0);
-        mBinding.sitePillGrid.setItemAlignmentOffsetPercent(0f);
-        mBinding.sitePillGrid.setWindowAlignment(HorizontalGridView.WINDOW_ALIGN_LOW_EDGE);
+        mBinding.sitePillGrid.setFocusScrollStrategy(HorizontalGridView.FOCUS_SCROLL_ITEM);
+        mBinding.sitePillGrid.setWindowAlignment(HorizontalGridView.WINDOW_ALIGN_NO_EDGE);
         mBinding.sitePillGrid.setWindowAlignmentOffset(0);
         mBinding.sitePillGrid.setWindowAlignmentOffsetPercent(HorizontalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
         mBinding.sitePillGrid.setAdapter(mSitePillAdapter);

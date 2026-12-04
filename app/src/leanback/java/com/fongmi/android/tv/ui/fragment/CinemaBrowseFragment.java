@@ -112,7 +112,14 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     @Override
     protected void initEvent() {
         FocusAnimator.bindButton(mBinding.btnFilter);
+        FocusAnimator.bindButton(mBinding.btnResetFilter);
+        FocusAnimator.bindButton(mBinding.btnApplyFilter);
         mBinding.btnFilter.setOnClickListener(v -> toggleFilterDrawer(!mFilterOpen));
+        mBinding.btnApplyFilter.setOnClickListener(v -> {
+            toggleFilterDrawer(false);
+            focusFirstPoster();
+        });
+        mBinding.btnResetFilter.setOnClickListener(v -> resetFilters());
     }
 
     @SuppressLint("RestrictedApi")
@@ -122,9 +129,8 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         mBinding.categoryGrid.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
         mBinding.categoryGrid.setItemViewCacheSize(3);
         mBinding.categoryGrid.setItemAnimator(null);
-        mBinding.categoryGrid.setItemAlignmentOffset(0);
-        mBinding.categoryGrid.setItemAlignmentOffsetPercent(0f);
-        mBinding.categoryGrid.setWindowAlignment(HorizontalGridView.WINDOW_ALIGN_LOW_EDGE);
+        mBinding.categoryGrid.setFocusScrollStrategy(HorizontalGridView.FOCUS_SCROLL_ITEM);
+        mBinding.categoryGrid.setWindowAlignment(HorizontalGridView.WINDOW_ALIGN_NO_EDGE);
         mBinding.categoryGrid.setWindowAlignmentOffset(0);
         mBinding.categoryGrid.setWindowAlignmentOffsetPercent(HorizontalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
         mBinding.categoryGrid.setAdapter(mCategoryAdapter);
@@ -133,11 +139,12 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     @SuppressLint("RestrictedApi")
     private void setFilterGrid() {
         CustomSelector selector = new CustomSelector();
-        selector.addPresenter(ListRow.class, new CustomRowPresenter(8, FocusHighlight.ZOOM_FACTOR_NONE, HorizontalGridView.FOCUS_SCROLL_ALIGNED), FilterPresenter.class);
+        selector.addPresenter(ListRow.class, new CustomRowPresenter(6, FocusHighlight.ZOOM_FACTOR_NONE, HorizontalGridView.FOCUS_SCROLL_ITEM), FilterPresenter.class);
         mFilterAdapter = new ArrayObjectAdapter(selector);
-        mBinding.filterGrid.setVerticalSpacing(ResUtil.dp2px(8));
+        mBinding.filterGrid.setVerticalSpacing(ResUtil.dp2px(4));
         mBinding.filterGrid.setItemViewCacheSize(3);
         mBinding.filterGrid.setItemAnimator(null);
+        mBinding.filterGrid.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_NO_EDGE);
         mBinding.filterGrid.setAdapter(new ItemBridgeAdapter(mFilterAdapter));
     }
 
@@ -188,11 +195,13 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         mPendingSnapResult = null;
         List<Class> types = result.getTypes();
         if (types.isEmpty()) return;
+        Cache.clear().put(result);
         mCategoryAdapter.setItems(types);
         mBinding.categoryGrid.setSelectedPosition(0);
         mCurrentType = types.get(0);
         mActiveTypeId = mCurrentType.getTypeId();
         mCategoryAdapter.setSelectedPosition(0);
+        setupFilters(mCurrentType);
         if (!result.getList().isEmpty()) {
             mVodAdapter.setItems(result.getList());
             mBinding.progressLayout.showContent(true, result.getList().size());
@@ -204,9 +213,18 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         if (mBinding == null) return;
         String key = getHome().getKey();
         if (TextUtils.isEmpty(key)) return;
+        if (result != null) Cache.clear().put(result);
         List<Class> types = result != null ? result.getTypes() : new ArrayList<>();
         boolean siteChanged = !TextUtils.equals(mSiteKey, key);
-        if (!siteChanged && mTypesLoaded && !types.isEmpty()) return;
+        if (!siteChanged && mTypesLoaded && !types.isEmpty()) {
+            if (mCurrentType != null && mCurrentFilters.isEmpty()) {
+                setupFilters(mCurrentType);
+                if (isFilterCategory(mCurrentType) && !mCurrentFilters.isEmpty()) {
+                    toggleFilterDrawer(true, false);
+                }
+            }
+            return;
+        }
 
         mSiteKey = key;
         mTypesLoaded = !types.isEmpty();
@@ -249,12 +267,18 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         mPreviewHandler.postDelayed(mPendingCategory, CATEGORY_DEBOUNCE_MS);
     }
 
+    private boolean isFilterCategory(@Nullable Class item) {
+        return item != null && item.getTypeName().contains("筛选");
+    }
+
     @Override
     public void onCategorySelected(Class item, int position) {
         cancelPendingCategory();
         if (item == null) return;
         if (!TextUtils.equals(mActiveTypeId, item.getTypeId())) {
             selectCategory(item, position);
+        } else if (!mCurrentFilters.isEmpty() && (isFilterCategory(item) || !mFilterOpen)) {
+            toggleFilterDrawer(true, true);
         } else if (mVodAdapter.getItemCount() > 0 && mBinding != null) {
             mBinding.posterGrid.requestFocus();
         }
@@ -271,8 +295,8 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         mFolderStack.clear();
         mExtends.clear();
         mCategoryAdapter.setSelectedPosition(position);
-        toggleFilterDrawer(false);
         setupFilters(item);
+        toggleFilterDrawer(isFilterCategory(item) && !mCurrentFilters.isEmpty(), false);
         loadFirstPage();
     }
 
@@ -286,31 +310,117 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         mCurrentFilters = copied;
         mBinding.btnFilter.setVisibility(mCurrentFilters.isEmpty() ? View.GONE : View.VISIBLE);
         for (Filter filter : mCurrentFilters) {
+            List<Value> vals = filter.getValue();
+            if (!TextUtils.isEmpty(filter.getInit())) {
+                filter.setActivated(filter.getInit());
+                mExtends.put(filter.getKey(), filter.getInit());
+            } else if (!vals.isEmpty()) {
+                // Default-highlight row's first "全部" pill without putting empty param in mExtends.
+                boolean anyActivated = vals.stream().anyMatch(Value::isActivated);
+                if (!anyActivated) {
+                    vals.get(0).setActivated(true);
+                }
+            }
             FilterPresenter presenter = new FilterPresenter(filter.getKey());
             ArrayObjectAdapter rowAdapter = new ArrayObjectAdapter(presenter);
             presenter.setOnClickListener((key, value) -> onFilterClick(rowAdapter, key, value));
-            rowAdapter.setItems(filter.getValue(), null);
+            rowAdapter.setItems(vals, null);
             mFilterAdapter.add(new ListRow(rowAdapter));
         }
+        updateFilterStatusUi();
     }
 
     private void onFilterClick(ArrayObjectAdapter rowAdapter, String key, Value item) {
+        // Clicking an already-activated filter confirms it, closes drawer, and jumps to posters.
+        if (item.isActivated()) {
+            toggleFilterDrawer(false);
+            focusFirstPoster();
+            return;
+        }
         for (int i = 0; i < rowAdapter.size(); i++) {
-            ((Value) rowAdapter.get(i)).setActivated(item);
+            Value v = (Value) rowAdapter.get(i);
+            v.setActivated(v == item);
         }
         rowAdapter.notifyArrayItemRangeChanged(0, rowAdapter.size());
-        if (item.isActivated()) mExtends.put(key, item.getV());
-        else mExtends.remove(key);
+        if (TextUtils.isEmpty(item.getV())) mExtends.remove(key);
+        else mExtends.put(key, item.getV());
+        updateFilterStatusUi();
         loadFirstPage();
     }
 
+    private void resetFilters() {
+        mExtends.clear();
+        for (int r = 0; r < mFilterAdapter.size(); r++) {
+            Object rowObj = mFilterAdapter.get(r);
+            if (rowObj instanceof ListRow listRow && listRow.getAdapter() instanceof ArrayObjectAdapter rowAdapter) {
+                for (int i = 0; i < rowAdapter.size(); i++) {
+                    ((Value) rowAdapter.get(i)).setActivated(i == 0);
+                }
+                rowAdapter.notifyArrayItemRangeChanged(0, rowAdapter.size());
+            }
+        }
+        updateFilterStatusUi();
+        loadFirstPage();
+    }
+
+    private void updateFilterStatusUi() {
+        if (mBinding == null) return;
+        int activeCount = mExtends.size();
+        mBinding.btnFilter.setText(activeCount > 0 ? "筛选 · 已选" + activeCount + "项" : "筛选");
+        mBinding.btnFilter.setActivated(mFilterOpen || activeCount > 0);
+        mBinding.btnApplyFilter.setActivated(true);
+        if (activeCount == 0) {
+            mBinding.filterSummary.setText("当前条件：全部（再次确认已选项或按「完成筛选」去选片）");
+        } else {
+            List<String> labels = new ArrayList<>();
+            for (int r = 0; r < mFilterAdapter.size(); r++) {
+                Object rowObj = mFilterAdapter.get(r);
+                if (rowObj instanceof ListRow listRow && listRow.getAdapter() instanceof ArrayObjectAdapter rowAdapter) {
+                    for (int i = 0; i < rowAdapter.size(); i++) {
+                        Value v = (Value) rowAdapter.get(i);
+                        if (v.isActivated() && !TextUtils.isEmpty(v.getV())) {
+                            labels.add(v.getN());
+                            break;
+                        }
+                    }
+                }
+            }
+            String joined = labels.isEmpty() ? activeCount + " 项" : TextUtils.join(" · ", labels);
+            mBinding.filterSummary.setText("已选 " + activeCount + " 项：" + joined);
+        }
+    }
+
+    private boolean focusFirstPoster() {
+        if (mBinding == null || mVodAdapter.getItemCount() <= 0) return false;
+        mBinding.posterGrid.setSelectedPosition(0);
+        return mBinding.posterGrid.requestFocus();
+    }
+
     private void toggleFilterDrawer(boolean open) {
+        toggleFilterDrawer(open, open);
+    }
+
+    private void toggleFilterDrawer(boolean open, boolean requestFocus) {
         if (mBinding == null) return;
         if (open && mCurrentFilters.isEmpty()) open = false;
         mFilterOpen = open;
-        mBinding.btnFilter.setActivated(open);
         mBinding.filterDrawer.setVisibility(open ? View.VISIBLE : View.GONE);
-        if (open) mBinding.filterGrid.requestFocus();
+        // Tightly shrink top padding when filter drawer is open so at least one full row of posters stays visible!
+        int topPx = ResUtil.dp2px(open ? 68 : 186);
+        mBinding.browseContainer.setPadding(0, topPx, 0, 0);
+        // Cap filterGrid height so 4+ rows never push posterGrid off-screen on 1080p TVs.
+        ViewGroup.LayoutParams lp = mBinding.filterGrid.getLayoutParams();
+        if (lp != null) {
+            int maxRows = Math.min(mFilterAdapter != null ? mFilterAdapter.size() : 0, 4);
+            lp.height = maxRows > 3 ? ResUtil.dp2px(148) : ViewGroup.LayoutParams.WRAP_CONTENT;
+            mBinding.filterGrid.setLayoutParams(lp);
+        }
+        updateFilterStatusUi();
+        if (open && requestFocus) {
+            mBinding.filterGrid.post(() -> {
+                if (mBinding != null && mFilterOpen) mBinding.filterGrid.requestFocus();
+            });
+        }
     }
 
     private void loadFirstPage() {
@@ -442,23 +552,32 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
                     pending.run();
                 }
                 if (mFilterOpen) return mBinding.filterGrid.requestFocus();
-                if (mVodAdapter.getItemCount() > 0) return mBinding.posterGrid.requestFocus();
+                if (mVodAdapter.getItemCount() > 0) return focusFirstPoster();
                 return true;
-            } else if (isDescendantOf(focused, mBinding.filterDrawer)) {
+            } else if (focused == mBinding.btnResetFilter || focused == mBinding.btnApplyFilter) {
+                return focusFirstPoster();
+            } else if (isDescendantOf(focused, mBinding.filterGrid)) {
                 int lastRow = mFilterAdapter != null ? mFilterAdapter.size() - 1 : -1;
                 if (lastRow >= 0 && mBinding.filterGrid.getSelectedPosition() >= lastRow) {
-                    if (mVodAdapter.getItemCount() > 0) return mBinding.posterGrid.requestFocus();
-                    return true;
+                    return mBinding.btnApplyFilter.requestFocus();
                 }
             }
         } else {
             if (isDescendantOf(focused, mBinding.posterGrid)) {
                 int pos = mBinding.posterGrid.getSelectedPosition();
                 if (pos >= 0 && pos < GRID_COLUMNS) {
-                    if (mFilterOpen) return mBinding.filterGrid.requestFocus();
+                    if (!mCurrentFilters.isEmpty() && (mFilterOpen || isFilterCategory(mCurrentType) || !mExtends.isEmpty())) {
+                        if (!mFilterOpen) toggleFilterDrawer(true, true);
+                        else mBinding.filterGrid.requestFocus();
+                        return true;
+                    }
                     return mBinding.categoryGrid.requestFocus();
                 }
-            } else if (isDescendantOf(focused, mBinding.filterDrawer)) {
+            } else if (focused == mBinding.btnResetFilter || focused == mBinding.btnApplyFilter) {
+                int lastRow = mFilterAdapter != null ? mFilterAdapter.size() - 1 : -1;
+                if (lastRow >= 0) mBinding.filterGrid.setSelectedPosition(lastRow);
+                return mBinding.filterGrid.requestFocus();
+            } else if (isDescendantOf(focused, mBinding.filterGrid)) {
                 if (mBinding.filterGrid.getSelectedPosition() <= 0) {
                     return mBinding.categoryGrid.requestFocus();
                 }
@@ -499,11 +618,14 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         if (focused == mBinding.btnFilter) {
             return mCategoryAdapter.getItemCount() == 0;
         }
+        if (focused == mBinding.btnResetFilter || focused == mBinding.btnApplyFilter) {
+            return false;
+        }
         if (isDescendantOf(focused, mBinding.posterGrid)) {
             int pos = mBinding.posterGrid.getSelectedPosition();
             return pos <= 0 || (pos % GRID_COLUMNS == 0);
         }
-        if (isDescendantOf(focused, mBinding.filterDrawer)) {
+        if (isDescendantOf(focused, mBinding.filterGrid)) {
             ViewParent p = focused.getParent();
             while (p != null && p != mBinding.filterGrid) {
                 if (p instanceof HorizontalGridView hg) return hg.getSelectedPosition() <= 0;
@@ -519,7 +641,13 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         if (mBinding == null) return false;
         if (mFilterOpen) {
             toggleFilterDrawer(false);
-            mBinding.btnFilter.requestFocus();
+            if (mVodAdapter.getItemCount() > 0 || !mExtends.isEmpty()) {
+                if (!focusFirstPoster()) {
+                    mBinding.btnFilter.requestFocus();
+                }
+            } else {
+                mBinding.btnFilter.requestFocus();
+            }
             return true;
         }
         if (!mFolderStack.isEmpty()) {
