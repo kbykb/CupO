@@ -58,7 +58,9 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
 
     private static final String SCRAPE_TAG = "cinema_browse_preview";
     private static final long PREVIEW_DEBOUNCE_MS = 220L;
-    private static final long CATEGORY_DEBOUNCE_MS = 150L;
+    private static final long CATEGORY_DEBOUNCE_MS = 260L;
+    private static final long CATEGORY_SETTLE_MS = 900L;
+    private static final long FILTER_GUARD_WINDOW_MS = 1200L;
     private static final int GRID_COLUMNS = 6;
 
     private FragmentCinemaBrowseBinding mBinding;
@@ -70,10 +72,14 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     private final Handler mPreviewHandler = new Handler(Looper.getMainLooper());
     private Runnable mPendingPreview;
     private Runnable mPendingCategory;
+    private Runnable mSettleCategoryRunnable;
     private final HashMap<String, String> mExtends = new HashMap<>();
     private final Deque<String> mFolderStack = new ArrayDeque<>();
     private List<Filter> mCurrentFilters = new ArrayList<>();
     private Class mCurrentType;
+    private Class mSettledType;
+    private int mSettledPosition;
+    private long mLastCategorySwitchAtMs;
     private String mActiveTypeId = "";
     private String mSiteKey = "";
     private int mPage = 1;
@@ -114,7 +120,13 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         FocusAnimator.bindButton(mBinding.btnFilter);
         FocusAnimator.bindButton(mBinding.btnResetFilter);
         FocusAnimator.bindButton(mBinding.btnApplyFilter);
-        mBinding.btnFilter.setOnClickListener(v -> toggleFilterDrawer(!mFilterOpen));
+        mBinding.btnFilter.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) guardSettledCategoryBeforeFilter();
+        });
+        mBinding.btnFilter.setOnClickListener(v -> {
+            guardSettledCategoryBeforeFilter();
+            toggleFilterDrawer(!mFilterOpen);
+        });
         mBinding.btnApplyFilter.setOnClickListener(v -> {
             toggleFilterDrawer(false);
             focusFirstPoster();
@@ -254,6 +266,36 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         }
     }
 
+    private void cancelSettleCategory() {
+        if (mSettleCategoryRunnable != null) {
+            mPreviewHandler.removeCallbacks(mSettleCategoryRunnable);
+            mSettleCategoryRunnable = null;
+        }
+    }
+
+    private void markCurrentCategorySettled() {
+        cancelSettleCategory();
+        if (mCurrentType == null || mCategoryAdapter == null) return;
+        mSettledType = mCurrentType;
+        int pos = mBinding != null ? mBinding.categoryGrid.getSelectedPosition() : 0;
+        if (pos >= 0 && pos < mCategoryAdapter.getItemCount()) {
+            mSettledPosition = pos;
+        }
+    }
+
+    private void guardSettledCategoryBeforeFilter() {
+        cancelPendingCategory();
+        cancelSettleCategory();
+        long elapsed = android.os.SystemClock.elapsedRealtime() - mLastCategorySwitchAtMs;
+        if (mSettledType != null
+                && !TextUtils.equals(mActiveTypeId, mSettledType.getTypeId())
+                && elapsed < FILTER_GUARD_WINDOW_MS) {
+            selectCategory(mSettledType, mSettledPosition, true);
+        } else {
+            markCurrentCategorySettled();
+        }
+    }
+
     @Override
     public void onCategoryFocused(Class item, int position) {
         if (getActivity() != null) mLastFocusedView = getActivity().getCurrentFocus();
@@ -262,7 +304,8 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         mPendingCategory = () -> {
             mPendingCategory = null;
             if (!isAdded() || mBinding == null || !isVisible()) return;
-            selectCategory(item, position);
+            if (mBinding.btnFilter.hasFocus()) return;
+            selectCategory(item, position, false);
         };
         mPreviewHandler.postDelayed(mPendingCategory, CATEGORY_DEBOUNCE_MS);
     }
@@ -276,22 +319,45 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         cancelPendingCategory();
         if (item == null) return;
         if (!TextUtils.equals(mActiveTypeId, item.getTypeId())) {
-            selectCategory(item, position);
-        } else if (!mCurrentFilters.isEmpty() && (isFilterCategory(item) || !mFilterOpen)) {
-            toggleFilterDrawer(true, true);
-        } else if (mVodAdapter.getItemCount() > 0 && mBinding != null) {
-            mBinding.posterGrid.requestFocus();
+            selectCategory(item, position, true);
+        } else {
+            markCurrentCategorySettled();
+            if (!mCurrentFilters.isEmpty() && (isFilterCategory(item) || !mFilterOpen)) {
+                toggleFilterDrawer(true, true);
+            } else if (mVodAdapter.getItemCount() > 0 && mBinding != null) {
+                mBinding.posterGrid.requestFocus();
+            }
         }
     }
 
     private void selectCategory(Class item, int position) {
+        selectCategory(item, position, true);
+    }
+
+    private void selectCategory(Class item, int position, boolean settledImmediately) {
         if (item == null || mBinding == null) return;
         if (mBinding.categoryGrid.isComputingLayout() || mBinding.posterGrid.isComputingLayout()) {
-            mBinding.posterGrid.post(() -> selectCategory(item, position));
+            mBinding.posterGrid.post(() -> selectCategory(item, position, settledImmediately));
             return;
         }
+        cancelSettleCategory();
         mCurrentType = item;
         mActiveTypeId = item.getTypeId();
+        mLastCategorySwitchAtMs = android.os.SystemClock.elapsedRealtime();
+        if (settledImmediately) {
+            mSettledType = item;
+            mSettledPosition = position;
+        } else {
+            final String targetId = item.getTypeId();
+            mSettleCategoryRunnable = () -> {
+                mSettleCategoryRunnable = null;
+                if (isAdded() && mBinding != null && TextUtils.equals(mActiveTypeId, targetId) && !mBinding.btnFilter.hasFocus()) {
+                    mSettledType = item;
+                    mSettledPosition = position;
+                }
+            };
+            mPreviewHandler.postDelayed(mSettleCategoryRunnable, CATEGORY_SETTLE_MS);
+        }
         mFolderStack.clear();
         mExtends.clear();
         mCategoryAdapter.setSelectedPosition(position);
@@ -366,11 +432,14 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     private void updateFilterStatusUi() {
         if (mBinding == null) return;
         int activeCount = mExtends.size();
+        String scopeName = (mCurrentType != null && !TextUtils.isEmpty(mCurrentType.getTypeName()))
+                ? mCurrentType.getTypeName()
+                : "片库";
         mBinding.btnFilter.setText(activeCount > 0 ? "筛选 · 已选" + activeCount + "项" : "筛选");
         mBinding.btnFilter.setActivated(mFilterOpen || activeCount > 0);
         mBinding.btnApplyFilter.setActivated(true);
         if (activeCount == 0) {
-            mBinding.filterSummary.setText("当前条件：全部（再次确认已选项或按「完成筛选」去选片）");
+            mBinding.filterSummary.setText("当前范围：" + scopeName + " · 条件：全部（再次确认已选项或按「完成筛选」去选片）");
         } else {
             List<String> labels = new ArrayList<>();
             for (int r = 0; r < mFilterAdapter.size(); r++) {
@@ -386,7 +455,7 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
                 }
             }
             String joined = labels.isEmpty() ? activeCount + " 项" : TextUtils.join(" · ", labels);
-            mBinding.filterSummary.setText("已选 " + activeCount + " 项：" + joined);
+            mBinding.filterSummary.setText("当前范围：" + scopeName + " · 已选 " + activeCount + " 项：" + joined);
         }
     }
 
@@ -562,6 +631,9 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
                     cancelPendingCategory();
                     pending.run();
                 }
+                if (focused != mBinding.btnFilter) {
+                    markCurrentCategorySettled();
+                }
                 if (mFilterOpen) return mBinding.filterGrid.requestFocus();
                 if (mVodAdapter.getItemCount() > 0) return focusFirstPoster();
                 return true;
@@ -698,12 +770,16 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     public void onSiteChanged() {
         cancelPendingPreview();
         cancelPendingCategory();
+        cancelSettleCategory();
         MetaScraper.get().cancel(SCRAPE_TAG);
         mPendingSnapResult = null;
         mTypesLoaded = false;
         mSiteKey = "";
         mActiveTypeId = "";
         mCurrentType = null;
+        mSettledType = null;
+        mSettledPosition = 0;
+        mLastCategorySwitchAtMs = 0L;
         mPreviewVod = null;
         mLastFocusedView = null;
         mFolderStack.clear();
@@ -721,6 +797,7 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
     public void onDestroyView() {
         cancelPendingPreview();
         cancelPendingCategory();
+        cancelSettleCategory();
         MetaScraper.get().cancel(SCRAPE_TAG);
         mPreviewHandler.removeCallbacksAndMessages(null);
         if (mBinding != null) mBinding.previewBackdrop.clear();
