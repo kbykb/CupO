@@ -592,11 +592,12 @@ public class CinemaBrowseFragment extends BaseFragment implements CupoPageFragme
         // Tightly shrink top padding when filter drawer is open so at least one full row of posters stays visible!
         int topPx = ResUtil.dp2px(open ? 58 : 186);
         mBinding.browseContainer.setPadding(0, topPx, 0, 0);
-        // Cap filterGrid height so 5+ rows never push posterGrid off-screen on 1080p TVs.
+        // Cap filterGrid height explicitly (Leanback VerticalGridView expands abnormally with WRAP_CONTENT).
         ViewGroup.LayoutParams lp = mBinding.filterGrid.getLayoutParams();
         if (lp != null) {
             int rowCount = mFilterAdapter != null ? mFilterAdapter.size() : 0;
-            lp.height = rowCount > 4 ? ResUtil.dp2px(154) : ViewGroup.LayoutParams.WRAP_CONTENT;
+            int visibleRows = Math.min(rowCount, 4);
+            lp.height = visibleRows > 0 ? ResUtil.dp2px(visibleRows * 37 + 4) : 0;
             mBinding.filterGrid.setLayoutParams(lp);
         }
         updateFilterStatusUi();
