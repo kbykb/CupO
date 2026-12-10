@@ -619,6 +619,14 @@ public class HomeActivity extends BaseActivity implements ConfigCallback, SiteCa
             return true;
         }
         if (KeyUtil.isActionDown(event)) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_SEARCH) {
+                if (mActiveTab != CupoNavRail.TAB_SEARCH) {
+                    openSearch("");
+                } else if (mSearchFragment != null) {
+                    mSearchFragment.triggerManualSearch();
+                }
+                return true;
+            }
             View focused = getCurrentFocus();
             if (isDescendantOf(focused, mBinding.navRail)) {
                 if (KeyUtil.isRightKey(event)) {
@@ -632,12 +640,26 @@ public class HomeActivity extends BaseActivity implements ConfigCallback, SiteCa
                     return true;
                 }
             } else if (isDescendantOf(focused, mBinding.contentContainer)) {
-                if (KeyUtil.isLeftKey(event) && getActivePage().canEnterNavRail()) {
-                    return mBinding.navRail.focusActiveItem();
-                }
-                if (KeyUtil.isDownKey(event) || KeyUtil.isUpKey(event)) {
+                if (KeyUtil.isLeftKey(event)) {
+                    if (getActivePage().handleHorizontalKey(false)) return true;
+                    if (getActivePage().canEnterNavRail()) {
+                        return mBinding.navRail.focusActiveItem();
+                    }
+                } else if (KeyUtil.isRightKey(event)) {
+                    if (getActivePage().handleHorizontalKey(true)) return true;
+                } else if (KeyUtil.isDownKey(event) || KeyUtil.isUpKey(event)) {
                     boolean isDown = KeyUtil.isDownKey(event);
                     if (getActivePage().handleVerticalKey(isDown)) return true;
+                }
+            } else if (focused == null) {
+                if (KeyUtil.isLeftKey(event)) {
+                    return mBinding.navRail.focusActiveItem();
+                }
+                if (KeyUtil.isUpKey(event) || KeyUtil.isDownKey(event) || KeyUtil.isRightKey(event)) {
+                    if (getActivePage().requestContentFocus()) {
+                        mBinding.navRail.setExpanded(false);
+                        return true;
+                    }
                 }
             }
         }

@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
@@ -75,6 +76,7 @@ public class CupoNavRail extends FrameLayout {
         };
         initItems();
         setActiveTab(TAB_HOME);
+        setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
     }
 
     private void initItems() {
@@ -228,6 +230,7 @@ public class CupoNavRail extends FrameLayout {
 
     public void setExpanded(boolean expand) {
         if (!expand) cancelPendingFocusTab();
+        setDescendantFocusability(expand ? FOCUS_AFTER_DESCENDANTS : FOCUS_BLOCK_DESCENDANTS);
         if (this.expanded == expand) return;
         this.expanded = expand;
         if (navItems != null) {
@@ -244,6 +247,14 @@ public class CupoNavRail extends FrameLayout {
             label.animate().cancel();
             label.animate().alpha(targetAlpha).translationX(shift).setDuration(dur).setInterpolator(DECEL).start();
         }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (!expanded && ev != null && ev.getX() > ResUtil.dp2px(60)) {
+            return false;
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override

@@ -13,4 +13,8 @@ public interface CupoPageFragment {
     default boolean handleVerticalKey(boolean isDown) {
         return false;
     }
+
+    default boolean handleHorizontalKey(boolean isRight) {
+        return false;
+    }
 }

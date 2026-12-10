@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.api.SiteApi;
 import com.fongmi.android.tv.api.config.VodConfig;
@@ -103,6 +104,46 @@ public class SiteViewModel extends ViewModel {
 
     public void searchContent(Site site, String keyword, boolean quick, String page) {
         execute(TaskType.RESULT, result, SearchTask.create(site, keyword, quick, page));
+    }
+
+    public interface SearchStreamCallback {
+        void onChunk(int epoch, Result result);
+
+        void onComplete(int epoch);
+    }
+
+    public int searchContentStream(List<Site> sites, String keyword, boolean quick, SearchStreamCallback callback) {
+        int epoch = stopSearch();
+        if (sites == null || sites.isEmpty()) {
+            App.post(() -> {
+                if (searchEpoch.get() == epoch && callback != null) callback.onComplete(epoch);
+            });
+            return epoch;
+        }
+        AtomicInteger remaining = new AtomicInteger(sites.size());
+        Runnable markDone = () -> {
+            if (remaining.decrementAndGet() == 0) {
+                App.post(() -> {
+                    if (searchEpoch.get() == epoch && callback != null) callback.onComplete(epoch);
+                });
+            }
+        };
+        sites.forEach(site -> {
+            FluentFuture<Result> future = FluentFuture.from(Task.largeExecutor().submit(SearchTask.create(site, keyword, quick))).withTimeout(Constant.TIMEOUT_SEARCH, TimeUnit.MILLISECONDS, Task.scheduler());
+            searchFuture.add(future);
+            future.addCallback(Task.callback(
+                    result -> {
+                        if (searchEpoch.get() == epoch && callback != null && result != null && !result.getList().isEmpty()) {
+                            App.post(() -> {
+                                if (searchEpoch.get() == epoch) callback.onChunk(epoch, result);
+                            });
+                        }
+                        markDone.run();
+                    },
+                    error -> markDone.run()
+            ), MoreExecutors.directExecutor());
+        });
+        return epoch;
     }
 
     public void searchContent(List<Site> sites, String keyword, boolean quick) {
