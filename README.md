@@ -47,8 +47,8 @@ CupO 基于 `FongMi/TV` 播放内核重新打磨了电视端交互与视觉体�
 
 | 安装包 | 适用架构 | 适用设备 |
 | --- | --- | --- |
-| `CupO-v2.0.7-arm64_v8a-release.apk` | 64 位（`arm64-v8a`） | 主流 64 位 Android TV、智能电视与盒子（推荐优先选择） |
-| `CupO-v2.0.7-armeabi_v7a-release.apk` | 32 位（`armeabi-v7a`） | 32 位系统电视及较早期老旧电视 / 盒子机型 |
+| `CupO-v2.0.8-arm64_v8a-release.apk` | 64 位（`arm64-v8a`） | 主流 64 位 Android TV、智能电视与盒子（推荐优先选择） |
+| `CupO-v2.0.8-armeabi_v7a-release.apk` | 32 位（`armeabi-v7a`） | 32 位系统电视及较早期老旧电视 / 盒子机型 |
 
 - **独立共存**：应用使用独立包名 `com.cupo.tv`，可与 `FongMi/TV` 及其他同类电视端应用并存安装，互不覆盖。
 - **空壳说明**：CupO 仅为本地播放器与界面壳，不内置、不提供任何影视或直播源；首次安装后请在「设置 → 站源配置」自行填写兼容的接口地址。
